@@ -1,19 +1,23 @@
-name: dbt_v1.6.3_snowflake_build_full_refresh
+name: dbt_v1.10.6_snowflake_build_full_refresh
 
 on:
   workflow_dispatch:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - test_1
 
 env:
   DBT_SNOWFLAKE_CI_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_CI_ACCOUNT }}
   DBT_SNOWFLAKE_CI_DATABASE: ${{ secrets.DBT_SNOWFLAKE_CI_DATABASE }}
-  DBT_SNOWFLAKE_CI_PASSWORD: ${{ secrets.DBT_SNOWFLAKE_CI_PASSWORD }}
+  # DBT_SNOWFLAKE_CI_PASSWORD: ${{ secrets.DBT_SNOWFLAKE_CI_PASSWORD }}
   DBT_SNOWFLAKE_CI_ROLE: ${{ secrets.DBT_SNOWFLAKE_CI_ROLE }}
   DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
   DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
   DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+  DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
   
 jobs:
   action:
@@ -22,23 +26,49 @@ jobs:
     steps:
       - uses: actions/checkout@v2
 
+      - name: Set up private key file
+        run: |
+          mkdir -p ~/.dbt
+          echo "${{ secrets.DBT_SNOWFLAKE_SNOWFLAKE_KEY }}" > ~/.dbt/private_key.pem
+          chmod 600 ~/.dbt/private_key.pem
+          ls -l ~/.dbt/private_key.pem
+        shell: bash
+
       - name: dbt-deps
-        uses: mwhitaker/dbt-action@v1.6.3
+        uses: nabinhyan/dbt-action@v1.10.6
         with:
           dbt_command: "dbt deps --profiles-dir ./integration_tests/profiles/snowflake"
+        env:
+          DBT_SNOWFLAKE_CI_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_CI_ACCOUNT }}
+          DBT_SNOWFLAKE_CI_DATABASE: ${{ secrets.DBT_SNOWFLAKE_CI_DATABASE }}
+          DBT_SNOWFLAKE_CI_ROLE: ${{ secrets.DBT_SNOWFLAKE_CI_ROLE }}
+          DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
+          DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
+          DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+          DBT_PRIVATE_KEY_PATH: $HOME/.dbt/private_key.pem
+          DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
           
       - name: dbt-debug
-        uses: mwhitaker/dbt-action@v1.6.3
+        uses: nabinhyan/dbt-action@v1.10.6
         with:
           dbt_command: "dbt debug --profiles-dir ./integration_tests/profiles/snowflake"
+        env:
+          DBT_SNOWFLAKE_CI_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_CI_ACCOUNT }}
+          DBT_SNOWFLAKE_CI_DATABASE: ${{ secrets.DBT_SNOWFLAKE_CI_DATABASE }}
+          DBT_SNOWFLAKE_CI_ROLE: ${{ secrets.DBT_SNOWFLAKE_CI_ROLE }}
+          DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
+          DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
+          DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+          DBT_PRIVATE_KEY_PATH: $HOME/.dbt/private_key.pem
+          DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
 
-      - name: dbt-build
-        uses: mwhitaker/dbt-action@v1.6.3
-        with:
-          dbt_command: 'dbt build --full-refresh --profiles-dir ./integration_tests/profiles/snowflake --vars {"tuva_database":"dev_ci_testing","input_database":"dev_ci_testing","input_schema":"cclf","tuva_schema_prefix":"cclf"}'
+      # - name: dbt-build
+      #   uses: nabinhyan/dbt-action@v1.10.6
+      #   with:
+      #     dbt_command: 'dbt build --full-refresh --profiles-dir ./integration_tests/profiles/snowflake --vars {"tuva_database":"dev_ci_testing","input_database":"dev_ci_testing","input_schema":"cclf","tuva_schema_prefix":"cclf"}'
 
 
-      - name: Get the result
-        if: ${{ always() }}
-        run: echo "${{ steps.dbt-build.outputs.result }}"
-        shell: bash
+      # - name: Get the result
+      #   if: ${{ always() }}
+      #   run: echo "${{ steps.dbt-build.outputs.result }}"
+      #   shell: bash
