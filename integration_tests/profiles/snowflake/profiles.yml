@@ -10,6 +10,6 @@
         type: snowflake
         user: "{{ env_var('DBT_SNOWFLAKE_CI_USER') }}"
         warehouse: "{{ env_var('DBT_SNOWFLAKE_CI_WAREHOUSE') }}"
-        authenticator: snowflake
-        private_key: "{{ env_var('DBT_SNOWFLAKE_CI_PRIVATE_KEY') }}"
+        authenticator: programmatic_access_token
+        token: "{{ env_var('DBT_SNOWFLAKE_CI_PAT') }}"
     target: dev
