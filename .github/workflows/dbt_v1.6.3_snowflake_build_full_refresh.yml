@@ -10,31 +10,25 @@ on:
       - test_1
 
 env:
+  # Snowflake credentials from GitHub secrets
   DBT_SNOWFLAKE_CI_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_CI_ACCOUNT }}
   DBT_SNOWFLAKE_CI_DATABASE: ${{ secrets.DBT_SNOWFLAKE_CI_DATABASE }}
   DBT_SNOWFLAKE_CI_ROLE: ${{ secrets.DBT_SNOWFLAKE_CI_ROLE }}
   DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
   DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
   DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+  DBT_SNOWFLAKE_CI_PRIVATE_KEY: ${{ secrets.DBT_SNOWFLAKE_SNOWFLAKE_KEY }}
   DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
-  DBT_PRIVATE_KEY_PATH: ${{ github.workspace }}/.dbt/private_key.pem
 
 jobs:
   action:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - name: Checkout code
+        uses: actions/checkout@v2
 
-      - name: Set up private key file
-        run: |
-          mkdir -p ${{ github.workspace }}/.dbt
-          echo "${{ secrets.DBT_SNOWFLAKE_KEY_BASE64 }}" | base64 -d > ${{ github.workspace }}/.dbt/private_key.pem
-          chmod 600 ${{ github.workspace }}/.dbt/private_key.pem
-          ls -l ${{ github.workspace }}/.dbt/private_key.pem
-        shell: bash
-
-      - name: dbt deps
+      - name: Install dbt dependencies
         uses: nabinhyan/dbt-action@v1.10.6
         with:
           dbt_command: "dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
@@ -45,10 +39,10 @@ jobs:
           DBT_SNOWFLAKE_CI_SCHEMA: ${{ env.DBT_SNOWFLAKE_CI_SCHEMA }}
           DBT_SNOWFLAKE_CI_USER: ${{ env.DBT_SNOWFLAKE_CI_USER }}
           DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
-          DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
+          DBT_SNOWFLAKE_CI_PRIVATE_KEY: ${{ env.DBT_SNOWFLAKE_CI_PRIVATE_KEY }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
 
-      - name: dbt debug
+      - name: Run dbt debug
         uses: nabinhyan/dbt-action@v1.10.6
         with:
           dbt_command: "dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
@@ -59,11 +53,11 @@ jobs:
           DBT_SNOWFLAKE_CI_SCHEMA: ${{ env.DBT_SNOWFLAKE_CI_SCHEMA }}
           DBT_SNOWFLAKE_CI_USER: ${{ env.DBT_SNOWFLAKE_CI_USER }}
           DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
-          DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
+          DBT_SNOWFLAKE_CI_PRIVATE_KEY: ${{ env.DBT_SNOWFLAKE_CI_PRIVATE_KEY }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
 
       # Uncomment when ready to run full dbt build
-      # - name: dbt build
+      # - name: Run dbt build
       #   uses: nabinhyan/dbt-action@v1.10.6
       #   with:
       #     dbt_command: 'dbt build --full-refresh --profiles-dir ${{ env.DBT_PROFILES_DIR }} --vars {"tuva_database":"dev_ci_testing","input_database":"dev_ci_testing","input_schema":"cclf","tuva_schema_prefix":"cclf"}'
