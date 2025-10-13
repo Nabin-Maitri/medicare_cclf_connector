@@ -25,10 +25,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1️⃣ Checkout repo
       - uses: actions/checkout@v4
 
-      # 2️⃣ Set up private key file securely
       - name: Set up private key file
         run: |
           mkdir -p ${{ github.workspace }}/.dbt
@@ -38,7 +36,6 @@ jobs:
         env:
           DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY }}
 
-      # 4️⃣ Install dbt dependencies
       - name: dbt deps
         uses: nabinhyan/dbt-action@v1.10.6
         with: 
@@ -53,7 +50,6 @@ jobs:
           DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
 
-      # 5️⃣ Test connection to Snowflake
       - name: dbt debug
         uses: nabinhyan/dbt-action@v1.10.6
         with: 
@@ -67,3 +63,22 @@ jobs:
           DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
           DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
+
+      - name: dbt-build
+        uses: mwhitaker/dbt-action@v1.6.3
+        with:
+          dbt_command: 'dbt build --full-refresh --profiles-dir ./integration_tests/profiles/snowflake --vars {"tuva_database":"dev_ci_testing","input_database":"dev_ci_testing","input_schema":"cclf","tuva_schema_prefix":"cclf"}'
+        env:
+          DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
+          DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
+          DBT_SNOWFLAKE_CI_ROLE: ${{ env.DBT_SNOWFLAKE_CI_ROLE }}
+          DBT_SNOWFLAKE_CI_SCHEMA: ${{ env.DBT_SNOWFLAKE_CI_SCHEMA }}
+          DBT_SNOWFLAKE_CI_USER: ${{ env.DBT_SNOWFLAKE_CI_USER }}
+          DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+          DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
+          DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
+      
+      - name: Get the result
+        if: ${{ always() }}
+        run: echo "${{ steps.dbt-build.outputs.result }}"
+        shell: bash
