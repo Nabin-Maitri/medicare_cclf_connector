@@ -37,15 +37,10 @@ jobs:
         env:
           DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY_PEM }}
 
-      # 3️⃣ Install Python & dbt
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
-
       # 4️⃣ Install dbt dependencies
       - name: dbt deps
-        run: dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}
+        uses: nabinhyan/dbt-action@v1.10.6
+        with: dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
@@ -58,7 +53,8 @@ jobs:
 
       # 5️⃣ Test connection to Snowflake
       - name: dbt debug
-        run: dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}
+        uses: nabinhyan/dbt-action@v1.10.6
+        with: dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
