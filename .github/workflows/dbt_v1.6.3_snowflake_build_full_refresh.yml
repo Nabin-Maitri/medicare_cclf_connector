@@ -16,6 +16,7 @@ env:
   DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
   DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
   DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
+  DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY }}
   DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
   DBT_PRIVATE_KEY_PATH: ${{ github.workspace }}/.dbt/private_key.p8
 
@@ -35,7 +36,7 @@ jobs:
           chmod 600 ${{ github.workspace }}/.dbt/private_key.p8
           ls -l ${{ github.workspace }}/.dbt/private_key.p8
         env:
-          DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY_PEM }}
+          DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY }}
 
       # 4️⃣ Install dbt dependencies
       - name: dbt deps
