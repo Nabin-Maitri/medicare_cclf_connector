@@ -40,7 +40,8 @@ jobs:
       # 4️⃣ Install dbt dependencies
       - name: dbt deps
         uses: nabinhyan/dbt-action@v1.10.6
-        with: dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}
+        with: 
+          dbt_command: "dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
@@ -54,7 +55,8 @@ jobs:
       # 5️⃣ Test connection to Snowflake
       - name: dbt debug
         uses: nabinhyan/dbt-action@v1.10.6
-        with: dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}
+        with: 
+          dbt_command: "dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
