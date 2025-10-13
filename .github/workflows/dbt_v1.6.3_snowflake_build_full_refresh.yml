@@ -1,7 +1,10 @@
-name: dbt_v1.10.6_snowflake_pat_auth
+name: dbt_v1.10.6_snowflake_build_full_refresh
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - test_1
@@ -13,21 +16,39 @@ env:
   DBT_SNOWFLAKE_CI_SCHEMA: ${{ secrets.DBT_SNOWFLAKE_CI_SCHEMA }}
   DBT_SNOWFLAKE_CI_USER: ${{ secrets.DBT_SNOWFLAKE_CI_USER }}
   DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ secrets.DBT_SNOWFLAKE_CI_WAREHOUSE }}
-  DBT_SNOWFLAKE_CI_PAT: ${{ secrets.DBT_SNOWFLAKE_CI_PAT }}
   DBT_PROFILES_DIR: "./integration_tests/profiles/snowflake"
+  DBT_PRIVATE_KEY_PATH: ${{ github.workspace }}/.dbt/private_key.p8
 
 jobs:
-  action:
+  dbt-build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v2
+      # 1️⃣ Checkout repo
+      - uses: actions/checkout@v4
 
-      - name: dbt deps
-        uses: nabinhyan/dbt-action@v1.10.6
+      # 2️⃣ Set up private key file securely
+      - name: Set up private key file
+        run: |
+          mkdir -p ${{ github.workspace }}/.dbt
+          printf "%s\n" "$DBT_SNOWFLAKE_KEY_PEM" > ${{ github.workspace }}/.dbt/private_key.p8
+          chmod 600 ${{ github.workspace }}/.dbt/private_key.p8
+          ls -l ${{ github.workspace }}/.dbt/private_key.p8
+        env:
+          DBT_SNOWFLAKE_KEY_PEM: ${{ secrets.DBT_SNOWFLAKE_KEY_PEM }}
+
+      # 3️⃣ Install Python & dbt
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          dbt_command: "dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
+          python-version: "3.10"
+
+      - name: Install dbt for Snowflake
+        run: pip install dbt-snowflake==1.10.6
+
+      # 4️⃣ Install dbt dependencies
+      - name: dbt deps
+        run: dbt deps --profiles-dir ${{ env.DBT_PROFILES_DIR }}
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
@@ -35,13 +56,12 @@ jobs:
           DBT_SNOWFLAKE_CI_SCHEMA: ${{ env.DBT_SNOWFLAKE_CI_SCHEMA }}
           DBT_SNOWFLAKE_CI_USER: ${{ env.DBT_SNOWFLAKE_CI_USER }}
           DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
-          DBT_SNOWFLAKE_CI_PAT: ${{ env.DBT_SNOWFLAKE_CI_PAT }}
+          DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
 
+      # 5️⃣ Test connection to Snowflake
       - name: dbt debug
-        uses: nabinhyan/dbt-action@v1.10.6
-        with:
-          dbt_command: "dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}"
+        run: dbt debug --profiles-dir ${{ env.DBT_PROFILES_DIR }}
         env:
           DBT_SNOWFLAKE_CI_ACCOUNT: ${{ env.DBT_SNOWFLAKE_CI_ACCOUNT }}
           DBT_SNOWFLAKE_CI_DATABASE: ${{ env.DBT_SNOWFLAKE_CI_DATABASE }}
@@ -49,5 +69,5 @@ jobs:
           DBT_SNOWFLAKE_CI_SCHEMA: ${{ env.DBT_SNOWFLAKE_CI_SCHEMA }}
           DBT_SNOWFLAKE_CI_USER: ${{ env.DBT_SNOWFLAKE_CI_USER }}
           DBT_SNOWFLAKE_CI_WAREHOUSE: ${{ env.DBT_SNOWFLAKE_CI_WAREHOUSE }}
-          DBT_SNOWFLAKE_CI_PAT: ${{ env.DBT_SNOWFLAKE_CI_PAT }}
+          DBT_PRIVATE_KEY_PATH: ${{ env.DBT_PRIVATE_KEY_PATH }}
           DBT_PROFILES_DIR: ${{ env.DBT_PROFILES_DIR }}
