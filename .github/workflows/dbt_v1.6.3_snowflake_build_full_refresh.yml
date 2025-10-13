@@ -32,7 +32,7 @@ jobs:
       - name: Set up private key file
         run: |
           mkdir -p ${{ github.workspace }}/.dbt
-          printf "%s\n" "$DBT_SNOWFLAKE_KEY_PEM" > ${{ github.workspace }}/.dbt/private_key.p8
+          echo -e "$DBT_SNOWFLAKE_KEY_PEM" > ${{ github.workspace }}/.dbt/private_key.p8
           chmod 600 ${{ github.workspace }}/.dbt/private_key.p8
           ls -l ${{ github.workspace }}/.dbt/private_key.p8
         env:
